@@ -1,0 +1,43 @@
+[project]
+name = "demo-feature-factory"
+version = "0.1.0"
+description = "Feature Factory Demo - JWT Auth with SQLite Refresh Token Rotation"
+readme = "README_DEMO.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi==0.115.0",
+    "uvicorn==0.32.0",
+    "sqlalchemy==2.0.36",
+    "aiosqlite==0.20.0",
+    "python-jose==3.3.0",
+    "passlib==1.7.4",
+    "bcrypt==4.2.0",
+    "httpx==0.27.0",
+    "python-dotenv==1.0.1",
+    "pytest==8.3.0",
+    "pytest-asyncio==0.23.0",
+    "pytest-cov==7.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff==0.9.0",
+    "asciinema==2.4.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "T20"]
+ignore = ["E501", "SIM102"]

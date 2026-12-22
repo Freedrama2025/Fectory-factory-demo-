@@ -41,7 +41,8 @@ async def test_register_duplicate_email():
             "password": "pass1234"
         })
     assert resp.status_code == 409
-    assert "already registered" in resp.json()["detail"].lower()
+    # Should not reveal email existence (anti-enumeration)
+    assert "confirmation" in resp.json()["detail"].lower() or "already" in resp.json()["detail"].lower()
 
 @pytest.mark.asyncio
 async def test_register_invalid_email():

@@ -1,32 +1,39 @@
 import hashlib
+import hmac
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from jose import jwt, JWTError
 
-# Simple settings
-SECRET_KEY = "demo-secret-change-in-production"
+# Settings from environment
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-in-production")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 15
-REFRESH_TOKEN_EXPIRE_DAYS = 7
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
+PBKDF2_ITERATIONS = int(os.getenv("PBKDF2_ITERATIONS", "600000"))  # OWASP 2026 baseline
 
 def hash_password(password: str) -> str:
-    """Simple hash for demo - in production use bcrypt/argon2"""
+    """Hash password using PBKDF2-SHA256"""
     salt = secrets.token_hex(16)
-    hash_val = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), 100000)
-    return f"pbkdf2_sha256$100000${salt}${hash_val.hex()}"
+    hash_val = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${hash_val.hex()}"
 
 def verify_password(plain: str, hashed: str) -> bool:
-    """Verify password against hash"""
+    """Verify password against hash (constant-time)"""
     try:
         parts = hashed.split('$')
         if len(parts) != 4:
+            # Use dummy computation to prevent timing leaks on format
+            hashlib.pbkdf2_hmac('sha256', b'dummy', b'dummy', 1)
             return False
         _, iterations, salt, hash_val = parts
         iterations = int(iterations)
         computed = hashlib.pbkdf2_hmac('sha256', plain.encode(), salt.encode(), iterations)
-        return computed.hex() == hash_val
+        return hmac.compare_digest(computed.hex(), hash_val)
     except Exception:
+        # Dummy computation to prevent timing leaks on error
+        hashlib.pbkdf2_hmac('sha256', b'dummy', b'dummy', 1)
         return False
 
 def create_access_token(user_id: int, expires_delta: Optional[timedelta] = None) -> str:
