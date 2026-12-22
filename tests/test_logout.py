@@ -1,15 +1,20 @@
-from sqlalchemy import select
 import pytest
 from httpx import ASGITransport, AsyncClient
 from src.main import app
 from src.auth import hash_password, create_refresh_token, hash_refresh_token
-from src.database import get_session
+from src.database import engine
 from src.models import User, RefreshToken
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 @pytest.mark.asyncio
 async def test_logout_success():
-    async with get_session() as session:
+    async with engine.begin() as conn:
+        from src.database import Base
+        await conn.run_sync(Base.metadata.create_all)
+    
+    async with AsyncSession(bind=engine) as session:
         user = User(email="logout@example.com", password_hash=hash_password("pass"))
         session.add(user)
         await session.flush()
@@ -33,7 +38,7 @@ async def test_logout_success():
     assert "access_token" not in resp.cookies or resp.cookies.get("access_token") == ""
     assert "refresh_token" not in resp.cookies or resp.cookies.get("refresh_token") == ""
     
-    async with get_session() as session:
+    async with AsyncSession(bind=engine) as session:
         result = await session.execute(
             select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(refresh_cookie))
         )

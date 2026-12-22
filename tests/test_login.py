@@ -2,12 +2,16 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from src.main import app
 from src.auth import hash_password
-from src.database import get_session
+from src.database import engine
 from src.models import User
 
 @pytest.mark.asyncio
 async def test_login_success():
-    async with get_session() as session:
+    async with engine.begin() as conn:
+        await conn.run_sync(__import__('src.database', fromlist=['Base']).Base.metadata.create_all)
+    
+    from sqlalchemy.ext.asyncio import AsyncSession
+    async with AsyncSession(bind=engine) as session:
         user = User(email="login@example.com", password_hash=hash_password("password123"))
         session.add(user)
         await session.commit()
@@ -27,7 +31,12 @@ async def test_login_success():
 
 @pytest.mark.asyncio
 async def test_login_wrong_password():
-    async with get_session() as session:
+    async with engine.begin() as conn:
+        from sqlalchemy import text
+        await conn.execute(text("DELETE FROM users WHERE email='wrongpass@example.com'"))
+    
+    from sqlalchemy.ext.asyncio import AsyncSession
+    async with AsyncSession(bind=engine) as session:
         user = User(email="wrongpass@example.com", password_hash=hash_password("correct"))
         session.add(user)
         await session.commit()

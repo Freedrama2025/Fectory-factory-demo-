@@ -8,7 +8,7 @@ def test_password_hashing():
     hash2 = hash_password(password)
     
     assert hash1 != hash2
-    assert hash1.startswith("$2b$")
+    assert hash1.startswith("pbkdf2_sha256$")
     
     assert verify_password(password, hash1)
     assert verify_password(password, hash2)

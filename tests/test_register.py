@@ -1,6 +1,12 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 from src.main import app
+from src.database import init_db
+
+@pytest.fixture(scope="module", autouse=True)
+def setup_db():
+    import asyncio
+    asyncio.run(init_db())
 
 @pytest.mark.asyncio
 async def test_register_success():
@@ -35,7 +41,7 @@ async def test_register_duplicate_email():
             "password": "pass1234"
         })
     assert resp.status_code == 409
-    assert "already exists" in resp.json()["detail"].lower()
+    assert "already registered" in resp.json()["detail"].lower()
 
 @pytest.mark.asyncio
 async def test_register_invalid_email():

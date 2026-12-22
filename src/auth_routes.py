@@ -38,6 +38,14 @@ def clear_auth_cookies(response: Response):
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/")
 
+def make_aware(dt):
+    """Ensure datetime is timezone-aware"""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     request: RegisterRequest,
@@ -60,7 +68,7 @@ async def register(
     refresh_token = RefreshToken(
         user_id=user.id,
         token_hash=hash_refresh_token(raw_refresh),
-        expires_at=datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at=make_aware(datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
     )
     session.add(refresh_token)
     await session.commit()
@@ -82,7 +90,6 @@ async def login(
     if not user or not verify_password(request.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
-    # Revoke old refresh tokens
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id)
@@ -93,7 +100,7 @@ async def login(
     refresh_token = RefreshToken(
         user_id=user.id,
         token_hash=hash_refresh_token(raw_refresh),
-        expires_at=datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at=make_aware(datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
     )
     session.add(refresh_token)
     await session.commit()
@@ -119,18 +126,16 @@ async def refresh(
     )
     rt = result.scalar_one_or_none()
     
-    if not rt or rt.revoked or rt.expires_at < datetime.now(timezone.utc):
+    if not rt or rt.revoked or make_aware(rt.expires_at) < datetime.now(timezone.utc):
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
     
-    # Revoke old token
     rt.revoked = True
     
-    # Issue new tokens
     raw_refresh = create_refresh_token()
     new_rt = RefreshToken(
         user_id=rt.user_id,
         token_hash=hash_refresh_token(raw_refresh),
-        expires_at=datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at=make_aware(datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
     )
     session.add(new_rt)
     await session.commit()
