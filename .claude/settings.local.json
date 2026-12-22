@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx skills *)",
+      "Bash(npm --version)",
+      "Bash(pkg reinstall *)",
+      "Bash(pkg install *)",
+      "Bash(proot-distro login *)",
+      "Bash(proot-distro install *)",
+      "Bash(proot-distro list *)",
+      "Bash(ffmpeg -version)",
+      "Bash(belt --version)",
+      "Bash(python3 -m pip --version)",
+      "Bash(python -m pip install crawl4ai)",
+      "Bash(python *)",
+      "Bash(pip install *)",
+      "Bash(pip list *)",
+      "WebSearch",
+      "WebFetch(domain:www.youtube.com)",
+      "Bash(claude mcp *)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(claude *)",
+      "Bash(npx -y @upstash/context7-mcp@latest --version)",
+      "Bash(npx --version)",
+      "Bash(npm install *)",
+      "Bash(github-mcp-server --help)",
+      "Bash(github-mcp-server stdio *)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d['projects']['/data/data/com.termux/files/home/cc-work']['mcpServers']['github']['args']\\)\")",
+      "mcp__filesystem__create_directory",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git config *)"
+    ]
+  }
+}
