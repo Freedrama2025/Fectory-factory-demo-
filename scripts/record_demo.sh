@@ -1,57 +1,45 @@
 #!/bin/bash
-# Demo recording script using proot-distro ffmpeg
-# Records a 10-minute walkthrough of the Feature Factory Demo
+# Demo recording script for Feature Factory Demo
+# Uses asciinema for terminal recording (lightweight, no X11 needed)
+# For full screen recording on Android, use a screen recorder app (AZ Recorder, etc.)
 
 set -euo pipefail
 
 DEMO_DIR="/data/data/com.termux/files/home/demo-feature-factory"
 OUTPUT_DIR="/data/data/com.termux/files/home/demo-recordings"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-OUTPUT_FILE="${OUTPUT_DIR}/feature_factory_demo_${TIMESTAMP}.mp4"
+OUTPUT_FILE="${OUTPUT_DIR}/feature_factory_demo_${TIMESTAMP}.cast"
 
 mkdir -p "$OUTPUT_DIR"
 
-echo "🎬 Feature Factory Demo Recording"
-echo "=================================="
+echo "🎬 Feature Factory Demo Recording (asciinema)"
+echo "=============================================="
 echo "Output: $OUTPUT_FILE"
 echo ""
+echo "📋 This records terminal session as text (replayable with asciinema)"
+echo "   For video recording, use Android screen recorder app instead."
+echo ""
 
-# Check if proot-distro debian is available
-if ! command -v proot-distro &> /dev/null; then
-    echo "❌ proot-distro not found. Install with: pkg install proot-distro"
-    exit 1
-fi
-
-# Check if ffmpeg is available in debian
-if ! proot-distro login debian -- which ffmpeg &> /dev/null; then
-    echo "📦 Installing ffmpeg in proot-distro debian..."
-    proot-distro login debian -- apt-get update && apt-get install -y ffmpeg
+# Check if asciinema is available
+if ! command -v asciinema &> /dev/null; then
+    echo "📦 Installing asciinema..."
+    pip install asciinema
 fi
 
 cd "$DEMO_DIR"
 
-echo "🚀 Starting demo recording..."
-echo "   Press Ctrl+C to stop recording early"
+echo "🚀 Starting asciinema recording..."
+echo "   Type 'exit' or press Ctrl+D to stop recording"
 echo ""
 
-# Record screen using ffmpeg via proot-distro
-# Note: This records the terminal - for actual screen recording on Android,
-# you may need to use scrcpy or a screen recording app
-proot-distro login debian -- ffmpeg \
-    -f x11grab \
-    -r 30 \
-    -s 1920x1080 \
-    -i :0 \
-    -c:v libx264 \
-    -preset fast \
-    -crf 23 \
-    -pix_fmt yuv420p \
-    "$OUTPUT_FILE" 2>&1 | tail -20
+# Record terminal session
+asciinema rec "$OUTPUT_FILE" --overwrite
 
 echo ""
 echo "✅ Recording saved to: $OUTPUT_FILE"
 echo ""
 echo "📋 Next steps:"
-echo "   1. Review the recording: mpv \"$OUTPUT_FILE\""
-echo "   2. Trim if needed: ffmpeg -i \"$OUTPUT_FILE\" -ss 00:00:10 -t 00:10:00 -c copy \"${OUTPUT_FILE%.mp4}_trimmed.mp4\""
-echo "   3. Upload to your preferred platform"
+echo "   1. Replay: asciinema play \"$OUTPUT_FILE\""
+echo "   2. Upload to asciinema.org: asciinema upload \"$OUTPUT_FILE\""
+echo "   3. For video: use Android screen recorder app while running demo"
+echo "   4. Convert to video: asciinema2gif or SVG export for web embedding"
